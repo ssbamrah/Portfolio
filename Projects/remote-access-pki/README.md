@@ -24,6 +24,17 @@ All 10 business-requirement tests and all 10 security tests passed, backed by 27
 - My own edge scan showed more open ports than the requirement text listed. The extras are what I would expect from the earlier lab, though I did not confirm each one.
 - Some figure numbers and a test line in my report did not match the evidence, and I noted those inconsistencies.
 
+## Screenshots
+
+**Analyst VPN.** Connected as the remote user, pinging the tunnel gateway and reaching the web server over HTTPS.
+![Analyst VPN connected](screenshots/analyst-vpn.png)
+
+**Admin VPN.** The admin tunnel reaches the jump box on SSH, but a request to the web server times out.
+![Admin VPN with limited access](screenshots/admin-vpn-limited-access.png)
+
+**DNS spoofing.** During the attack, a name lookup returns the attacker's address.
+![DNS spoofing result](screenshots/dns-spoofing.png)
+
 ---
 
 <sub>Educational lab in an isolated, virtualised environment.</sub>

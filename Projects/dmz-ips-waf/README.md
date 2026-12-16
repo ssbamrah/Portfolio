@@ -34,6 +34,17 @@ I built a DMZ where every connection from outside ends before it reaches the int
 - I ran the WAF tests from the IPS host's shell so the IPS would not block them, so the two layers were tested separately rather than together.
 - The command-injection signature only alerts. The SYN rule was tested with a SYN flood rather than a scan.
 
+## Screenshots
+
+**Edge router rules.** NAT forwards only the allowed web ports, and everything else is dropped.
+![Edge router nftables rules](screenshots/edge-firewall-rules.png)
+
+**WAF in blocking mode.** The ModSecurity engine is on; an SQL injection request returns 403 and a normal request returns 302.
+![WAF blocking an SQL injection](screenshots/waf-blocks-sqli.png)
+
+**Targets reached through the WAF.** DVWA and OWASP Juice Shop.
+![DVWA and Juice Shop](screenshots/dvwa-juice-shop.png)
+
 ---
 
 <sub>Educational lab in an isolated, virtualised environment.</sub>

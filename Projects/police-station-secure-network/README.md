@@ -146,6 +146,17 @@ The design asked for more than I finished. These are the differences:
 - **Vulnerability findings are all still open.** I assessed them but did not patch them.
 - **Router rules are hand-managed.** Only the other hosts are under Ansible.
 
+## Screenshots
+
+**Public reporting portal.**
+![Reporting portal](screenshots/reporting-portal.png)
+
+**Case Viewer sign-in.** Staff sign in with their Active Directory account.
+![Case Viewer sign-in](screenshots/case-viewer-sign-in.png)
+
+**Wazuh overview.** All 11 agents active.
+![Wazuh overview](screenshots/wazuh-overview.png)
+
 ---
 
 <sub>Educational lab built in a private, virtualised environment. No real organisation, system or data was involved.</sub>
