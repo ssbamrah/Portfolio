@@ -36,7 +36,7 @@ The zone, VLAN and address tables are in [addressing-table.md](addressing-table.
 | Platform | 2 PCs (16 GB each), VMware Workstation, 12 VMs |
 | Zones | 8 zones: EXTERNAL, DMZ, VOICE, MONITORING, INTERNAL, USERS, SECURE, MGMT, plus a transit VLAN and 2 VPN address pools |
 | Routing | 2 Ubuntu routers, FRRouting OSPF with MD5 authentication, Open vSwitch with real 802.1Q VLANs |
-| Firewalls | nftables default-deny on both routers and every Linux VM, Windows Firewall on the Windows hosts, all deployed with Ansible and Jinja2 |
+| Firewalls | nftables default-deny on both routers and every Linux VM, Windows Firewall on the Windows hosts, deployed using Ansible and Jinja2 |
 | Identity | Active Directory with 8 role groups |
 | Evidence | Write-once Samba vault with SHA-256 integrity checks and an audit log |
 | Remote access | OpenVPN needing a certificate, an AD password and a TOTP code, with separate analyst and admin tunnels |
