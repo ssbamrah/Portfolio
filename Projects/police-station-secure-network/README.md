@@ -2,7 +2,7 @@
 
 **Course project · December 2026** · Seneca Polytechnic
 
-I designed and built a segmented network for a fictitious police station and its cyber crime unit. It has 8 security zones, 12 virtual machines across 2 PCs, two Ubuntu routers running OSPF, default-deny firewalls everywhere, Active Directory with role-based access, a write-once evidence vault, remote access over OpenVPN, a phone reporting line, and Wazuh and Suricata monitoring. I also tested it and wrote a risk assessment.
+I designed and built a segmented network for a fictitious police station and its cyber crime unit. It has 8 security zones, 12 virtual machines across 2 PCs, two Ubuntu routers running OSPF, default-deny nftables firewalls on the routers and Linux hosts, Windows Firewall on the Windows hosts, Active Directory with role-based access, a write-once evidence vault, remote access over OpenVPN, a phone reporting line, and Wazuh and Suricata monitoring. I also tested it and wrote a risk assessment.
 
 The organisation is fictitious. I built and attacked everything in my own lab. Nothing was aimed at a real police system.
 
@@ -35,7 +35,7 @@ The zone, VLAN and address tables are in [addressing-table.md](addressing-table.
 |---|---|
 | Platform | 2 PCs (16 GB each), VMware Workstation, 12 VMs |
 | Zones | 8 zones: EXTERNAL, DMZ, VOICE, MONITORING, INTERNAL, USERS, SECURE, MGMT, plus a transit VLAN and 2 VPN address pools |
-| Routing | 2 Ubuntu routers, FRRouting OSPF with MD5 authentication, Open vSwitch with real 802.1Q VLANs |
+| Routing | 2 Ubuntu routers, FRRouting OSPF with MD5 authentication on the router-to-router link, Open vSwitch with real 802.1Q VLANs |
 | Firewalls | nftables default-deny on both routers (configured by hand) and every Linux VM, Windows Firewall on the Windows hosts; I used Ansible and Jinja2 to configure and maintain the firewalls on the hosts |
 | Identity | Active Directory with 8 role groups |
 | Evidence | Write-once Samba vault with SHA-256 integrity checks and an audit log |
@@ -47,7 +47,7 @@ The zone, VLAN and address tables are in [addressing-table.md](addressing-table.
 
 - **Zones.** Each zone is a VLAN; the VLAN ID is the third octet of its subnet. I used Open vSwitch on each router as a Layer-3 switch, because the course does not accept separate VMware networks as VLANs.
 - **Routers.** R1 is the edge router on PC 1 and the only way to the internet. r2 is the internal router on PC 2. Both run FRRouting.
-- **OSPF.** Area 0 is the transit link between the two PCs, area 1 is the PC 1 zones, area 2 is the PC 2 zones. All areas use MD5 authentication. R1 originates the default route.
+- **OSPF.** Area 0 is the transit link between the two PCs, area 1 is the PC 1 zones, area 2 is the PC 2 zones. MD5 authentication protects the link between the two routers (area 0). R1 originates the default route.
 - **DHCP and DNS.** DHCP runs on the routers (dnsmasq). Active Directory DNS runs on dc01. r2 runs Unbound for internet names, and R1 runs an authoritative-only public DNS instance.
 - **Time.** chrony throughout, synchronised from R1.
 - **Names.** The domain is `police.internal` and the public portal is `report.police.test`. I chose `.internal` and `.test` because `.local` clashes with mDNS on Ubuntu and `.test` can never belong to anyone else.
@@ -57,9 +57,9 @@ I wrote down the decisions I rejected as well. I kept the VPN on r2 rather than 
 ## Firewalls and automation
 
 - Both routers filter with nftables, default deny, with logged drops. R1 does NAT for every zone and forwards only the portal port and the two VPN ports inward.
-- Every other host gets its firewall from the management VM (mgmt01): one Jinja2 nftables template for Linux, Windows Firewall rules for Windows. Only the two routers were changed by hand.
-- Every ruleset is validated with `nft -c` and loaded with an automatic **180-second rollback**, so a bad rule cannot lock me out.
-- Ansible Vault holds the secrets. By the Stage 3 count, 53% of the build was deployed with Ansible and 76% counting scripted builds; later the PC 1 hosts were brought under Ansible too.
+- I used Ansible on the management VM (mgmt01) to configure and maintain the firewalls on the hosts: one Jinja2 nftables template for Linux, and Windows Firewall rules for Windows, which block inbound traffic by default and allow outbound. The routers are not hosts; I configured their firewalls by hand.
+- On the Linux hosts, each ruleset is validated with `nft -c` and loaded with an automatic **180-second rollback**, so a bad rule cannot lock me out.
+- Ansible Vault holds the secrets.
 - SSH to hosts is allowed only from mgmt01 (and one admin workstation), and mgmt01 is reachable only through the admin VPN.
 - A timed **maintenance window** (a set on both routers) lets the isolated hosts reach update sites for a limited time, then closes again.
 
