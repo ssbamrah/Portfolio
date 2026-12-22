@@ -1,0 +1,74 @@
+# /etc/netplan/01-r1.yaml
+# R1 (PC 1 edge router). Six NICs, each matched by its fixed VMware MAC and renamed, so the
+# names do not depend on vmxnet3 PCI slots (ens160, ens192, ...).
+# - nic88, nic20, nic30, nic60: OVS access ports, no IP. The gateway IPs live on the OVS SVIs
+#   (vlan88, vlan20, vlan30, vlan60), which ovs-l3.service sets at boot. The names must match
+#   the *_NIC variables in /usr/local/sbin/ovs-l3.sh.
+# - nicext: EXTERNAL zone (VMnet1), NOT in OVS, static 203.0.113.1/24.
+# - nicwan: WAN (VMnet8, VMware NAT), NOT in OVS, DHCP. The only internet exit of the lab and
+#   the only default route on R1 (Rev 3). Its DNS server (VMware NAT DNS) is learned by
+#   systemd-resolved.
+# MAC scheme: XX:XX:XX:XX:<VLAN>:<host> (4th octet 21 = PC 1); EXTERNAL uses 01, WAN 08.
+# The rename happens at boot: after copying this file, run "sudo netplan generate" and reboot.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    nic88:
+      match:
+        macaddress: "XX:XX:XX:XX:88:01"
+      set-name: nic88
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic20:
+      match:
+        macaddress: "XX:XX:XX:XX:20:01"
+      set-name: nic20
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic30:
+      match:
+        macaddress: "XX:XX:XX:XX:30:01"
+      set-name: nic30
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic60:
+      match:
+        macaddress: "XX:XX:XX:XX:60:01"
+      set-name: nic60
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nicext:
+      match:
+        macaddress: "XX:XX:XX:XX:01:01"
+      set-name: nicext
+      addresses:
+        - 203.0.113.1/24
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nicwan:
+      match:
+        macaddress: "XX:XX:XX:XX:08:01"
+      set-name: nicwan
+      dhcp4: true
+      dhcp4-overrides:
+        use-hostname: false
+        use-domains: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []

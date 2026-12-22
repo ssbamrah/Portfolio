@@ -1,0 +1,138 @@
+# windows_firewall: Windows Defender Firewall for dc01 and for01 over WinRM HTTPS (Rev 2 4.6).
+# Rules are created in the rule group "Police-Ansible" with names Pol-IN-<name> / Pol-OUT-<name>.
+# Order: scoped allows first, then remove stale Pol rules, then switch off the broad built-in
+# groups, then the profile defaults. That way WinRM (5986 from mgmt01) is never cut mid-run.
+
+- name: Only Windows hosts
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname in groups['windows']
+    quiet: true
+
+- name: Inbound allow rules
+  community.windows.win_firewall_rule:
+    name: "Pol-IN-{{ item.name }}"
+    description: "Police lab {{ item.name }} (managed by Ansible)"
+    group: "{{ win_fw_group }}"
+    direction: in
+    action: allow
+    protocol: "{{ item.proto }}"
+    localport: "{{ omit if item.port is not defined else (item.port if (item.port is string or item.port is number) else (item.port | join(','))) }}"
+    remoteip: "{{ 'any' if item.src is not defined else (item.src if item.src is string else (item.src | join(','))) }}"
+    icmp_type_code: "{{ ['8:*'] if item.proto == 'icmpv4' else omit }}"
+    profiles: "{{ win_fw_profiles }}"
+    enabled: true
+    state: present
+  loop: "{{ win_fw_in }}"
+  loop_control:
+    label: "Pol-IN-{{ item.name }}"
+
+- name: Outbound allow rules (enforced only when win_fw_outbound_block is true)
+  community.windows.win_firewall_rule:
+    name: "Pol-OUT-{{ item.name }}"
+    description: "Police lab {{ item.name }} (managed by Ansible)"
+    group: "{{ win_fw_group }}"
+    direction: out
+    action: allow
+    protocol: "{{ item.proto }}"
+    remoteport: "{{ omit if item.port is not defined else (item.port if (item.port is string or item.port is number) else (item.port | join(','))) }}"
+    remoteip: "{{ 'any' if item.dst is not defined else (item.dst if item.dst is string else (item.dst | join(','))) }}"
+    icmp_type_code: "{{ ['8:*'] if item.proto == 'icmpv4' else omit }}"
+    profiles: "{{ win_fw_profiles }}"
+    enabled: true
+    state: present
+  loop: "{{ win_fw_out }}"
+  loop_control:
+    label: "Pol-OUT-{{ item.name }}"
+
+- name: Remove Pol rules that are no longer in host_vars
+  ansible.windows.win_powershell:
+    parameters:
+      Group: "{{ win_fw_group }}"
+      Keep: "{{ (win_fw_in | map(attribute='name') | map('regex_replace', '^', 'Pol-IN-') | list) + (win_fw_out | map(attribute='name') | map('regex_replace', '^', 'Pol-OUT-') | list) }}"
+    script: |
+      param([string]$Group, [string[]]$Keep)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $stale = @(Get-NetFirewallRule | Where-Object { $_.Group -eq $Group -and $Keep -notcontains $_.DisplayName })
+      foreach ($r in $stale) {
+          Remove-NetFirewallRule -Name $r.Name
+          $Ansible.Changed = $true
+      }
+      $stale | ForEach-Object { $_.DisplayName }
+
+- name: Switch off broad built-in inbound rule groups (replaced by scoped Pol rules)
+  ansible.windows.win_powershell:
+    parameters:
+      Groups: "{{ win_fw_disable_display_groups }}"
+    script: |
+      param([string[]]$Groups)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      foreach ($g in $Groups) {
+          $rules = @(Get-NetFirewallRule -DisplayGroup $g -Direction Inbound -ErrorAction SilentlyContinue |
+              Where-Object { "$($_.Enabled)" -eq 'True' })
+          foreach ($r in $rules) {
+              Disable-NetFirewallRule -Name $r.Name
+              $Ansible.Changed = $true
+              "disabled: $($r.DisplayName)"
+          }
+      }
+
+- name: Strict mode - switch off every other local inbound allow rule (for01)
+  ansible.windows.win_powershell:
+    parameters:
+      Group: "{{ win_fw_group }}"
+      KeepGroups: "{{ win_fw_strict_keep_groups }}"
+    script: |
+      param([string]$Group, [string[]]$KeepGroups)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $rules = @(Get-NetFirewallRule -PolicyStore PersistentStore -Direction Inbound -Action Allow |
+          Where-Object { "$($_.Enabled)" -eq 'True' -and $_.Group -ne $Group -and
+                         $KeepGroups -notcontains $_.DisplayGroup })
+      foreach ($r in $rules) {
+          Disable-NetFirewallRule -PolicyStore PersistentStore -Name $r.Name
+          $Ansible.Changed = $true
+          "disabled: $($r.DisplayName)"
+      }
+  when: win_fw_strict_inbound | bool
+
+- name: Firewall on for every profile, inbound default block, log dropped packets
+  ansible.windows.win_powershell:
+    parameters:
+      OutboundAction: "{{ 'Block' if win_fw_outbound_block | bool else 'Allow' }}"
+      LogPath: "{{ win_fw_log_path }}"
+    script: |
+      param([string]$OutboundAction, [string]$LogPath)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      foreach ($p in Get-NetFirewallProfile) {
+          $ok = ("$($p.Enabled)" -eq 'True') -and
+                ("$($p.DefaultInboundAction)" -eq 'Block') -and
+                ("$($p.DefaultOutboundAction)" -eq $OutboundAction) -and
+                ("$($p.LogBlocked)" -eq 'True')
+          if (-not $ok) {
+              Set-NetFirewallProfile -Name $p.Name -Enabled True -DefaultInboundAction Block `
+                  -DefaultOutboundAction $OutboundAction -LogBlocked True `
+                  -LogFileName $LogPath -LogMaxSizeKilobytes 16384
+              $Ansible.Changed = $true
+              "set profile: $($p.Name)"
+          }
+      }
+
+- name: Show the Pol rules now on the host
+  ansible.windows.win_powershell:
+    parameters:
+      Group: "{{ win_fw_group }}"
+    script: |
+      param([string]$Group)
+      $Ansible.Changed = $false
+      Get-NetFirewallRule | Where-Object { $_.Group -eq $Group } |
+          Sort-Object DisplayName | ForEach-Object { "$($_.DisplayName) $($_.Direction) $($_.Enabled)" }
+  register: win_fw_rules
+  changed_when: false
+
+- name: Pol rules
+  ansible.builtin.debug:
+    var: win_fw_rules.output

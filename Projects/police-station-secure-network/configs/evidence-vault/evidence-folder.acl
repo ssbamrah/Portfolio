@@ -1,0 +1,9 @@
+# /srv/evidence: owner and mode, then POSIX ACL entries added on top (setfacl style)
+# owner root, group gg-analysts, mode 2770
+group:gg-analysts:rwx
+group:gg-supervisors:r-x
+user:ubuntu:rwx
+default:group:gg-analysts:rwx
+default:group:gg-supervisors:r-x
+default:user:ubuntu:rwx
+default:other::---

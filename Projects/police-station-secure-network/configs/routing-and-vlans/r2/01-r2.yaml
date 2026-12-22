@@ -1,0 +1,58 @@
+# /etc/netplan/01-r2.yaml
+# r2 (PC 2 internal router). All five NICs are OVS access ports and carry no IP.
+# The gateway IPs live on the OVS SVIs (vlan88, vlan10, vlan40, vlan50, vlan80),
+# which ovs-l3.service sets at boot. No WAN NIC: the default route comes from R1 via OSPF.
+# Each NIC is matched by its fixed VMware MAC and renamed to nic<VLAN>, so the names do not
+# depend on vmxnet3 PCI slots (ens160, ens192, ...). The names must match the *_NIC
+# variables in /usr/local/sbin/ovs-l3.sh. The temporary VMnet8 NAT adapter is not listed.
+# MAC scheme: XX:XX:XX:XX:<VLAN>:<host> (4th octet 20 = PC 2).
+# The rename happens at boot: after copying this file, run "sudo netplan generate" and reboot.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    nic88:
+      match:
+        macaddress: "XX:XX:XX:XX:88:02"
+      set-name: nic88
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic10:
+      match:
+        macaddress: "XX:XX:XX:XX:10:01"
+      set-name: nic10
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic40:
+      match:
+        macaddress: "XX:XX:XX:XX:40:01"
+      set-name: nic40
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic50:
+      match:
+        macaddress: "XX:XX:XX:XX:50:01"
+      set-name: nic50
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+    nic80:
+      match:
+        macaddress: "XX:XX:XX:XX:80:01"
+      set-name: nic80
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true

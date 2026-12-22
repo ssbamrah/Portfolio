@@ -1,0 +1,22 @@
+# /etc/systemd/system/police-portal-forwarder.service - copies new portal reports to case01.
+# Started every minute by police-portal-forwarder.timer. See /opt/police-portal-forwarder/forward.py.
+[Unit]
+Description=Police - forward public portal reports to case01 (casedb)
+After=network-online.target police-reporting.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=police-reporting
+Group=police-reporting
+Environment=REPORT_DATA=/var/lib/police-reporting
+Environment=REPORT_SPOOL=/var/spool/asterisk/police-reporting
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/police-portal-forwarder/case01-db.env
+ExecStart=/usr/bin/python3 /opt/police-portal-forwarder/forward.py
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/police-reporting /var/spool/asterisk/police-reporting

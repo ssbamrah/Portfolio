@@ -1,0 +1,51 @@
+# /etc/r1/update-sites.txt
+# UPDATE_SITES: one host name per line. Read by /usr/local/sbin/update-sites.sh.
+# Used by R-07 (portal01, pbx01, monitor01), R-07b (dc01, case01, mgmt01, r2), R-07d
+# (SECURE hosts in maint_window) and R1's own apt. The first two blocks are the same list
+# as r2's /etc/r2/update-sites.txt; keep the two files in line. Add a name here when a log
+# shows R1-FWD-DROP, R1-R14-DMZ-DROP, R1-R15-VOICE-DROP or R1-OUT-DROP to an update host,
+# then run:
+#   sudo systemctl start update-sites.service
+
+# Ubuntu (R1, r2, case01, mgmt01, portal01, pbx01, monitor01; vault01 in the window)
+archive.ubuntu.com
+security.ubuntu.com
+ca.archive.ubuntu.com
+ppa.launchpadcontent.net
+keyserver.ubuntu.com
+
+# Wazuh agents (and the Wazuh server packages on monitor01)
+packages.wazuh.com
+
+# Python packages for the Flask apps on case01 and portal01
+pypi.org
+files.pythonhosted.org
+
+# Windows Update and Defender signatures (dc01, for01 in the maintenance window)
+windowsupdate.microsoft.com
+update.microsoft.com
+fe2.update.microsoft.com
+fe3.delivery.mp.microsoft.com
+sls.update.microsoft.com
+download.windowsupdate.com
+ctldl.windowsupdate.com
+dl.delivery.mp.microsoft.com
+tlu.dl.delivery.mp.microsoft.com
+download.microsoft.com
+go.microsoft.com
+definitionupdates.microsoft.com
+
+# ADD 2026-11-20: Autopsy installer for for01 (GitHub releases, in the maintenance window).
+# GitHub redirects release downloads to the githubusercontent hosts. Keep on r2 too.
+# github.com rotates its addresses; for a download, also add them by hand (lost on reload):
+#   nft add element inet filter update_sites '{ <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip> }'
+github.com
+objects.githubusercontent.com
+release-assets.githubusercontent.com
+
+# PC 1 only (not on r2's list)
+# ClamAV signatures for portal01 (freshclam)
+database.clamav.net
+# ET Open rules for Suricata on R1 (suricata-update, IPS step)
+rules.emergingthreats.net
+www.openinfosecfoundation.org

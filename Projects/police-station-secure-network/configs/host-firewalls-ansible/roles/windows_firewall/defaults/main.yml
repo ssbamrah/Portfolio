@@ -1,0 +1,15 @@
+# The real win_fw_in / win_fw_out rules for dc01 and for01 are in the Ansible inventory, which is
+# not published. A rule is: name, proto, then optionally port and src (inbound) or dst (outbound).
+# windows_firewall role defaults. host_vars/dc01.yml and host_vars/for01.yml set the real rules.
+win_fw_group: Police-Ansible
+win_fw_profiles: [domain, private, public]
+win_fw_in: []
+win_fw_out: []
+win_fw_outbound_block: false
+win_fw_disable_display_groups:
+  - Windows Remote Management
+  - Remote Desktop
+win_fw_strict_inbound: false
+win_fw_strict_keep_groups:
+  - Core Networking
+win_fw_log_path: '%systemroot%\system32\LogFiles\Firewall\pfirewall.log'

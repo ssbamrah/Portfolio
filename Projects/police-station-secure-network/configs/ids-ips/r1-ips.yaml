@@ -1,0 +1,33 @@
+# /etc/suricata/r1-ips.yaml
+# R1 - The Suricata settings for the inline IPS.
+# This is NOT a file Suricata reads on its own. Copy each value below into the matching
+# section of /etc/suricata/suricata.yaml (keep every other key, especially the other
+# address-groups such as HTTP_SERVERS that the ET Open rules use). Then check with:
+#   sudo suricata -T -c /etc/suricata/suricata.yaml -q 0 -s /etc/suricata/rules/local.rules -v
+
+vars:
+  address-groups:
+    # Every lab zone except EXTERNAL (DMZ, VOICE, MONITORING, transit, PC 2 zones, VPN pools)
+    HOME_NET: "[172.16.20.0/24,10.10.30.0/24,10.10.60.0/24,192.168.88.0/30,10.10.10.0/24,10.10.40.0/24,10.10.50.0/24,10.10.80.0/24,10.10.70.0/23]"
+    EXTERNAL_NET: "!$HOME_NET"
+
+# NFQUEUE settings. accept = Suricata gives the verdict and the packet continues through
+# netfilter. fail-open = if the queue fills up, the kernel lets packets pass (Rev 3 fail-open;
+# the nftables "bypass" flag covers the case where Suricata is not running at all).
+nfq:
+  mode: accept
+  fail-open: yes
+
+# Memory for a 2 GB R1 (watch "free -m" and the Suricata stats).
+detect:
+  profile: low
+flow:
+  memcap: 64mb
+stream:
+  memcap: 64mb
+  inline: auto
+  reassembly:
+    memcap: 128mb
+
+# Leave outputs/eve-log enabled (Ubuntu default /var/log/suricata/eve.json); the Wazuh agent
+# on R1 reads it. af-packet is not used: the service runs with -q 0 -q 1 (r1-nfq.conf).

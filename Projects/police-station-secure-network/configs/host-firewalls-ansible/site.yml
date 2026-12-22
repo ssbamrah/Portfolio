@@ -1,0 +1,25 @@
+---
+# Police lab host firewalls (Rev 2 sections 4.2 and 4.6, Rev 3). Run on mgmt01 as svc-ansible:
+#   ansible-playbook site.yml --ask-vault-pass --check --diff      (dry run, changes nothing)
+#   ansible-playbook site.yml --ask-vault-pass                     (apply)
+#   ansible-playbook site.yml --ask-vault-pass --limit case01      (one host)
+# Routers (R1, r2) are never touched here: their rulesets are the router builds (4.4, 4.5).
+# mgmt01 is done last, so a mistake in its own ruleset cannot cut the runs to the other hosts.
+
+- name: Linux host firewalls (nftables), all Linux VMs except routers and mgmt01
+  hosts: linux:!routers:!mgmt01
+  gather_facts: false
+  roles:
+    - host_firewall
+
+- name: Windows host firewalls (dc01, for01) over WinRM HTTPS
+  hosts: windows
+  gather_facts: false
+  roles:
+    - windows_firewall
+
+- name: mgmt01 host firewall (local connection, last)
+  hosts: mgmt01
+  gather_facts: false
+  roles:
+    - host_firewall

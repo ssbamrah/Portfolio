@@ -1,0 +1,47 @@
+<!--
+  Police lab custom decoders (monitor01: /var/ossec/etc/decoders/police_decoders.xml, wazuh:wazuh 0660).
+  Added 2026-12-01. Rules are in police_rules.xml (ids 100100-100199).
+-->
+
+<!-- Host firewall drops (roles/host_firewall): "HOSTFW <host> IN-DROP|OUT-DROP IN=.. OUT=.. SRC=.. DST=.. PROTO=.." -->
+<decoder name="pol-hostfw">
+  <parent>kernel</parent>
+  <prematch>^HOSTFW </prematch>
+  <regex type="pcre2">^HOSTFW (\S+) (IN|OUT)-DROP .*?SRC=(\S+) DST=(\S+) .*?PROTO=(\S+)(?: .*?SPT=(\d+) DPT=(\d+))?</regex>
+  <order>fw_host, fw_dir, srcip, dstip, protocol, srcport, dstport</order>
+</decoder>
+
+<!-- case01 Case Viewer (gunicorn): "Failed sign-in for <user> from <ip>" and "Signed in <user> from <ip> groups=..." -->
+<decoder name="pol-caseapp">
+  <program_name>^gunicorn</program_name>
+  <prematch type="pcre2">(?:Failed sign-in for|Signed in) </prematch>
+</decoder>
+<decoder name="pol-caseapp-fields">
+  <parent>pol-caseapp</parent>
+  <regex type="pcre2">(Failed sign-in|Signed in)(?: for)? (\S+) from (\S+)</regex>
+  <order>login_result, dstuser, srcip</order>
+</decoder>
+
+<!-- case01 MariaDB server_audit.log: "YYYYMMDD hh:mm:ss,server,user,host,conn,query,FAILED_CONNECT,db,,errno" -->
+<decoder name="pol-mariadb-audit">
+  <prematch type="pcre2">^\d{8} \d\d:\d\d:\d\d,[^,]*,[^,]*,[^,]*,\d+,\d+,FAILED_CONNECT,</prematch>
+  <regex type="pcre2">^\d{8} \d\d:\d\d:\d\d,([^,]*),([^,]*),([^,]*),\d+,\d+,(FAILED_CONNECT),[^,]*,[^,]*,(\d+)</regex>
+  <order>db_server, dstuser, srcip, db_event, db_errno</order>
+</decoder>
+
+<!-- vault01 Samba full_audit via rsyslog (program smbd_audit, matched by the built-in "smbd" parent):
+     "user|client ip|client host|share|operation|ok or fail (reason)|path" -->
+<decoder name="pol-smb-audit">
+  <parent>smbd</parent>
+  <prematch type="pcre2">^[^|]*\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|(?:ok|fail)</prematch>
+  <regex type="pcre2">^([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|(ok|fail[^|]*)\|?(.*)$</regex>
+  <order>dstuser, srcip, client_host, share, operation, smb_status, smb_path</order>
+</decoder>
+
+<!-- pbx01 Asterisk /var/log/asterisk/security:
+     "[date] SECURITY[pid] res_security_log.c: SecurityEvent="..",..,Service="..",..,AccountID="..",..,RemoteAddress="IPV4/TLS/ip/port"" -->
+<decoder name="pol-asterisk-security">
+  <prematch type="pcre2">SECURITY\[\d+\] res_security_log\.c: SecurityEvent="</prematch>
+  <regex type="pcre2">SecurityEvent="([^"]+)".*?Service="([^"]*)".*?AccountID="([^"]*)".*?RemoteAddress="IPV[46]/[A-Z]+/([^/"]+)/</regex>
+  <order>sip_event, sip_service, dstuser, srcip</order>
+</decoder>

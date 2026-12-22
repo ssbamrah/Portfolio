@@ -10,6 +10,8 @@ The organisation is fictitious. I built and attacked everything in my own lab. N
 
 The zone, VLAN and address tables are in [addressing-table.md](addressing-table.md).
 
+The service setup files and host firewall automation are in [configs/](configs/README.md).
+
 ---
 
 ## Contents

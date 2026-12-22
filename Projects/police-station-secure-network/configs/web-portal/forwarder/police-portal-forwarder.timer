@@ -1,0 +1,11 @@
+# /etc/systemd/system/police-portal-forwarder.timer - run the forwarder every minute.
+[Unit]
+Description=Police - forward portal reports to case01 every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

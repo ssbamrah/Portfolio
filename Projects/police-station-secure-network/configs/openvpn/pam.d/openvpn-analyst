@@ -1,0 +1,7 @@
+# PAM service for the VPN-ANALYST OpenVPN instance only.
+# The client types the AD password followed directly by the 6-digit TOTP code. The TOTP module
+# checks the code and passes the rest (the password) to SSSD, which checks it against AD over LDAPS.
+auth    requisite  pam_google_authenticator.so secret=/etc/openvpn/totp/${USER} user=root forward_pass
+auth    required   pam_sss.so use_first_pass
+account required   pam_sss.so
+account required   pam_succeed_if.so user ingroup gg-analysts

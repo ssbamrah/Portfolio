@@ -1,0 +1,14 @@
+# easy-rsa vars for Police-CA (copy to /opt/police-ca/vars)
+# The scripts point easy-rsa at this file with EASYRSA_VARS_FILE, so no other vars file is used.
+# Do not set EASYRSA_PKI here; scripts/common.sh sets it.
+
+set_var EASYRSA_DN          "cn_only"
+set_var EASYRSA_ALGO        rsa
+set_var EASYRSA_KEY_SIZE    3072
+set_var EASYRSA_DIGEST      "sha256"
+
+# CA valid 10 years, issued certificates 825 days, CRL 180 days.
+# OpenVPN refuses every client once the CRL expires: run 41-gen-crl.sh before day 180.
+set_var EASYRSA_CA_EXPIRE   3650
+set_var EASYRSA_CERT_EXPIRE 825
+set_var EASYRSA_CRL_DAYS    180
