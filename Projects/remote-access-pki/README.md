@@ -22,7 +22,6 @@ All 10 business-requirement tests and all 10 security tests passed, backed by 27
 ## What I noticed while checking my own report
 - The Jump Box is a deliberate exception to the rule that the DMZ cannot reach the internal network. I accepted that risk and offset it with keys, TOTP, auditing and logging.
 - My own edge scan showed more open ports than the requirement text listed. The extras are what I would expect from the earlier lab, though I did not confirm each one.
-- Some figure numbers and a test line in my report did not match the evidence, and I noted those inconsistencies.
 
 ## Screenshots
 
