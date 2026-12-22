@@ -36,7 +36,7 @@ The zone, VLAN and address tables are in [addressing-table.md](addressing-table.
 | Platform | 2 PCs (16 GB each), VMware Workstation, 12 VMs |
 | Zones | 8 zones: EXTERNAL, DMZ, VOICE, MONITORING, INTERNAL, USERS, SECURE, MGMT, plus a transit VLAN and 2 VPN address pools |
 | Routing | 2 Ubuntu routers, FRRouting OSPF with MD5 authentication, Open vSwitch with real 802.1Q VLANs |
-| Firewalls | nftables default-deny on both routers and every Linux VM, Windows Firewall on the Windows hosts, deployed using Ansible and Jinja2 |
+| Firewalls | nftables default-deny on both routers (configured by hand) and every Linux VM, Windows Firewall on the Windows hosts; the hosts' firewalls were managed using Ansible and Jinja2 |
 | Identity | Active Directory with 8 role groups |
 | Evidence | Write-once Samba vault with SHA-256 integrity checks and an audit log |
 | Remote access | OpenVPN needing a certificate, an AD password and a TOTP code, with separate analyst and admin tunnels |
@@ -144,7 +144,7 @@ The design asked for more than I finished. These are the differences:
 - **One domain controller.** Industry runs at least two; I accepted this and kept a snapshot.
 - **No disk encryption, and lab-grade credentials.** I accepted these limits for the lab and listed them in the report.
 - **Vulnerability findings are all still open.** I assessed them but did not patch them.
-- **Router rules are hand-managed.** Only the other hosts are under Ansible.
+- **Router rules are hand-managed.** The routers are not hosts and were never under Ansible; the Linux and Windows hosts were.
 
 ## Screenshots
 
