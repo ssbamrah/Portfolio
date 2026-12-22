@@ -4,7 +4,7 @@
 
 A full-stack web app for logging vendor security advisories (CVEs), triaging them by severity and status, and recording which internal systems each one affects. Anyone can browse; only signed-in users can write, and only to their own records unless they are an admin.
 
-**AI tools helped me build this app.** I wrote the security review of it and I am still studying the code, so I only describe what I can explain.
+**I built this app with AI assistance and wrote its security review.**
 
 ## Stack
 React 19 with Vite and React Router, Node.js 22 with Express 5, MongoDB with Mongoose. The data is fictional: 4 users, 12 systems and 32 advisories.
