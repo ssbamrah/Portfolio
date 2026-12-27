@@ -1,0 +1,18 @@
+# /etc/systemd/system/dnsmasq-fwd.service
+# R1 dnsmasq instance B: forwarder on vlan88 and the PC 1 SVIs (upstream = public resolvers).
+# Starts after the SVIs exist and after systemd-resolved has the upstream from nicwan.
+[Unit]
+Description=dnsmasq instance B - DNS forwarder for r2 and the PC 1 zones (R1)
+Wants=network-online.target ovs-l3.service
+After=network-online.target ovs-l3.service systemd-resolved.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/dnsmasq --test --conf-file=/etc/dnsmasq-fwd.conf
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-fwd.conf --pid-file=/run/dnsmasq-fwd.pid
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

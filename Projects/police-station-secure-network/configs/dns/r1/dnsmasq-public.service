@@ -1,0 +1,19 @@
+# /etc/systemd/system/dnsmasq-public.service
+# R1 dnsmasq instance A: authoritative-only public DNS on nicext (203.0.113.1).
+# Own unit and config file (not /etc/dnsmasq.d), so the stock dnsmasq.service (DHCP only)
+# never reads it.
+[Unit]
+Description=dnsmasq instance A - public DNS for report.police.test (R1)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/dnsmasq --test --conf-file=/etc/dnsmasq-public.conf
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/dnsmasq-public.conf --pid-file=/run/dnsmasq-public.pid
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

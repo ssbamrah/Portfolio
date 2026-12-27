@@ -1,0 +1,18 @@
+# Police lab OpenVPN client profile (built by 20-issue-vpn-client.sh)
+# Must match the server config on r2. Change both sides together.
+client
+dev tun
+proto udp
+remote @VPN_IP@ @PORT@
+resolv-retry infinite
+nobind
+persist-key
+persist-tun
+remote-cert-tls server
+verify-x509-name @SERVER_CN@ name
+tls-version-min 1.2
+data-ciphers AES-256-GCM
+auth-user-pass
+auth-nocache
+verb 3
+# At the password prompt, type the AD password followed directly by the 6-digit TOTP code.

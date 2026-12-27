@@ -1,0 +1,139 @@
+# host_firewall: default-deny nftables ruleset for one Linux VM (Lab 3 template, Rev 2 4.2 and 4.6).
+# Order of safety nets:
+#   1. the rendered ruleset is checked with "nft -c" (also in --check mode) before anything changes;
+#   2. the template module checks it again ("validate") before it replaces /etc/nftables.conf;
+#   3. the running ruleset is saved, and a systemd timer restores it after
+#      hostfw_rollback_seconds unless Ansible can open a NEW SSH connection through the new rules.
+
+- name: Refuse to run on routers or hosts marked unmanaged
+  ansible.builtin.assert:
+    that:
+      - hostfw_managed | bool
+      - inventory_hostname not in groups['routers']
+      - inventory_hostname in groups['linux']
+      - fw_ssh_sources | length > 0
+    fail_msg: >-
+      {{ inventory_hostname }} is a router, not Linux, or has no SSH source. Router rulesets
+      (Rev 2 4.4/4.5) are not built by this role.
+    quiet: true
+
+- name: Install nftables
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Stop and disable ufw (this ruleset replaces it)
+  ansible.builtin.systemd_service:
+    name: ufw
+    state: stopped
+    enabled: false
+  when: "'ufw' in ansible_facts.packages"
+
+- name: Is nft installed? (in --check mode the apt task above installs nothing)
+  ansible.builtin.stat:
+    path: /usr/sbin/nft
+  register: hostfw_nft
+
+- name: Say why the nft -c check is skipped
+  ansible.builtin.debug:
+    msg: "nftables is not installed on {{ inventory_hostname }} yet; the dry run cannot run nft -c. Run without --check once, or install nftables first."
+  when: not hostfw_nft.stat.exists
+
+- name: Render the candidate ruleset (also in --check mode)
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: "{{ hostfw_candidate }}"
+    owner: root
+    group: root
+    mode: "0600"
+  check_mode: false
+  changed_when: false
+  when: hostfw_nft.stat.exists
+
+- name: Check the candidate ruleset with nft -c (also in --check mode)
+  ansible.builtin.command:
+    cmd: "nft -c -f {{ hostfw_candidate }}"
+  check_mode: false
+  changed_when: false
+  when: hostfw_nft.stat.exists
+
+- name: Install /etc/nftables.conf (validated again before it is replaced)
+  ansible.builtin.template:
+    src: nftables.conf.j2
+    dest: "{{ hostfw_conf }}"
+    owner: root
+    group: root
+    mode: "0600"
+    backup: true
+    validate: "nft -c -f %s"
+  register: hostfw_file
+
+- name: Apply the new ruleset with an automatic rollback
+  when:
+    - hostfw_file is changed
+    - not ansible_check_mode
+  block:
+    - name: Save the running ruleset for rollback
+      ansible.builtin.shell:
+        cmd: "set -o pipefail; { echo 'flush ruleset'; nft list ruleset; } > {{ hostfw_rollback_file }}"
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Clear a rollback timer left over from an earlier run
+      ansible.builtin.command:
+        cmd: systemctl stop hostfw-rollback.timer
+      changed_when: false
+      failed_when: false
+
+    - name: Arm the rollback timer (restores the running rules and the previous conf file)
+      ansible.builtin.command:
+        cmd: >-
+          systemd-run --collect --unit=hostfw-rollback --on-active={{ hostfw_rollback_seconds }}
+          /bin/sh -c "/usr/sbin/nft -f {{ hostfw_rollback_file }}{% if hostfw_file.backup_file is defined %}
+          && cp {{ hostfw_file.backup_file }} {{ hostfw_conf }}{% endif %}"
+      changed_when: true
+
+    - name: Load the new ruleset
+      ansible.builtin.command:
+        cmd: "nft -f {{ hostfw_conf }}"
+      changed_when: true
+
+    # meta tasks ignore the block's "when"; Ansible prints a warning and resets anyway, which is
+    # harmless. For mgmt01 (local connection) the reset does nothing.
+    - name: Drop the cached SSH connection so the next task opens a new one
+      ansible.builtin.meta: reset_connection
+
+    - name: Open a new connection through the new ruleset
+      ansible.builtin.wait_for_connection:
+        timeout: 30
+
+    - name: Run the host's own post-checks (for example mgmt01 to r2 on SSH)
+      ansible.builtin.wait_for:
+        host: "{{ item.host }}"
+        port: "{{ item.port }}"
+        timeout: 10
+      loop: "{{ hostfw_post_checks }}"
+
+    - name: Everything still works, cancel the rollback
+      ansible.builtin.command:
+        cmd: systemctl stop hostfw-rollback.timer
+      changed_when: true
+
+  rescue:
+    - name: Report the failure (the rollback timer restores the old ruleset)
+      ansible.builtin.fail:
+        msg: >-
+          The new ruleset on {{ inventory_hostname }} broke a check. Within
+          {{ hostfw_rollback_seconds }} seconds the rollback timer reloads the previous rules and
+          puts back the previous {{ hostfw_conf }} (backup: {{ hostfw_file.backup_file | default('none') }}).
+          Fix the host_vars, then re-run. By hand from the console:
+          sudo nft -f {{ hostfw_rollback_file }}
+
+- name: Load /etc/nftables.conf at every boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    enabled: true

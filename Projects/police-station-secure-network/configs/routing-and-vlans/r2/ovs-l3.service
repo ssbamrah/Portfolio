@@ -1,0 +1,15 @@
+# /etc/systemd/system/ovs-l3.service
+# Re-applies the OVS SVIs and gateway IPs on r2 at boot (Lab 2 pattern).
+[Unit]
+Description=OVS VLAN SVI gateway IPs (r2)
+Requires=openvswitch-switch.service
+After=openvswitch-switch.service systemd-networkd.service
+Before=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/ovs-l3.sh
+
+[Install]
+WantedBy=multi-user.target

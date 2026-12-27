@@ -1,0 +1,14 @@
+# /etc/systemd/system/update-sites.service
+# Fills the nftables set update_sites. WantedBy nftables.service, so it runs again
+# each time nftables.service starts (a reload with "flush ruleset" empties the set).
+[Unit]
+Description=Load update site addresses into nftables set update_sites (r2)
+Wants=network-online.target
+After=network-online.target nftables.service unbound.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/update-sites.sh
+
+[Install]
+WantedBy=nftables.service

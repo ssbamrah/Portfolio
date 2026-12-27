@@ -1,0 +1,25 @@
+# Per-host values (fw_in, fw_out, fw_in_drop, fw_ssh_sources, fw_dns_servers, fw_ntp_servers,
+# fw_wazuh_manager, zone_name) come from the Ansible inventory, which is not published.
+# A rule is a mapping: name, proto (tcp, udp, tcp_udp or icmp), then optionally port, sport,
+# src (inbound) or dst (outbound), log, and per_src_limit. Example:
+#   fw_in:
+#     - { name: https-users, proto: tcp, port: 443, src: 10.10.50.0/24 }
+# host_firewall role defaults (lowest precedence; group_vars/host_vars override them).
+hostfw_managed: true
+hostfw_conf: /etc/nftables.conf
+hostfw_candidate: /run/hostfw-candidate.nft
+hostfw_rollback_file: /root/hostfw-rollback.nft
+hostfw_rollback_seconds: 180
+hostfw_post_checks: []
+
+fw_log_tag: "HOSTFW {{ inventory_hostname }}"
+fw_ssh_sources: []
+fw_dns_servers: []
+fw_ntp_servers: []
+fw_wazuh_manager: ""
+fw_dhcp_client: true
+fw_web_out: false
+fw_maint_window: false
+fw_in: []
+fw_in_drop: []
+fw_out: []

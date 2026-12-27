@@ -1,0 +1,10 @@
+[asterisk]
+enabled = true
+backend = polling
+logpath = /var/log/asterisk/security
+port = 5061
+protocol = tcp
+banaction = nftables-multiport
+findtime = 10m
+maxretry = 6
+bantime = 15m

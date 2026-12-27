@@ -1,0 +1,5 @@
+# PAM service for the VPN-ADM OpenVPN instance only.
+auth    requisite  pam_google_authenticator.so secret=/etc/openvpn/totp/${USER} user=root forward_pass
+auth    required   pam_sss.so use_first_pass
+account required   pam_sss.so
+account required   pam_succeed_if.so user ingroup gg-it-admins

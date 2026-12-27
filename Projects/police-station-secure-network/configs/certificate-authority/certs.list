@@ -1,0 +1,23 @@
+# Server certificates issued by 11-issue-all-servers.sh (copy to /opt/police-ca/certs.list).
+# One certificate per line, fields separated by | with no spaces around them:
+#   name|subjectAltName|extra|used by
+# name   = file name and CN. Letters, digits, dot, dash, underscore only.
+# extra  = pfx            also export a PFX for Windows (asks for an export password)
+#          tc:<key name>  copy /opt/police-ca/tls-crypt/<key name>.key into the bundle as tc.key
+#          -              nothing extra
+# Lines starting with # are skipped.
+
+# PC 2
+# dc01: the dc01 build offers two routes. PFX route = keep this line.
+# CSR route (key made on dc01) = put # in front of this line BEFORE running 11-issue-all-servers.sh
+# and sign dc01's CSR by hand; easy-rsa refuses to issue the same name twice.
+dc01.police.internal|DNS:dc01.police.internal,DNS:dc01,DNS:police.internal,IP:10.10.10.10|pfx|dc01 LDAPS 636 and WinRM HTTPS 5986 (one cert for both)
+for01.police.internal|DNS:for01.police.internal,DNS:for01,IP:10.10.40.20|pfx|for01 WinRM HTTPS 5986
+r2-vpn-analyst|DNS:r2-vpn-analyst|tc:vpn-analyst|r2 OpenVPN UDP 1194 (tun0, VPN-ANALYST 10.10.70.0/24)
+r2-vpn-admin|DNS:r2-vpn-admin|tc:vpn-admin|r2 OpenVPN UDP 1195 (tun1, VPN-ADM 10.10.71.0/24)
+case01.police.internal|DNS:case01.police.internal,DNS:case01,IP:10.10.10.20|-|case01 Nginx (Case Viewer) and MariaDB TLS
+
+# PC 1
+report.police.test|DNS:report.police.test|-|portal01 Nginx (public portal)
+monitor01.police.internal|DNS:monitor01.police.internal,DNS:monitor01,IP:10.10.60.10|-|monitor01 Wazuh dashboard 443
+pbx01.police.internal|DNS:pbx01.police.internal,DNS:pbx01,IP:10.10.30.10|-|pbx01 Asterisk SIP-TLS 5061

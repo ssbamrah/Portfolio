@@ -1,0 +1,41 @@
+# /etc/r2/update-sites.txt
+# UPDATE_SITES: one host name per line. Read by /usr/local/sbin/update-sites.sh.
+# R1 needs the same list for R-07b and R-07d. Add a name here when a log shows
+# R2-FWD-DROP or R2-OUT-DROP to an update host, then run:
+#   sudo systemctl start update-sites.service
+
+# Ubuntu (r2, case01, mgmt01; vault01 in the maintenance window)
+archive.ubuntu.com
+security.ubuntu.com
+ca.archive.ubuntu.com
+ppa.launchpadcontent.net
+keyserver.ubuntu.com
+
+# Wazuh agents
+packages.wazuh.com
+
+# Python packages for the Flask apps on case01
+pypi.org
+files.pythonhosted.org
+
+# Windows Update and Defender signatures (dc01, for01 in the maintenance window)
+windowsupdate.microsoft.com
+update.microsoft.com
+fe2.update.microsoft.com
+fe3.delivery.mp.microsoft.com
+sls.update.microsoft.com
+download.windowsupdate.com
+ctldl.windowsupdate.com
+dl.delivery.mp.microsoft.com
+tlu.dl.delivery.mp.microsoft.com
+download.microsoft.com
+go.microsoft.com
+definitionupdates.microsoft.com
+
+# ADD 2026-11-20: Autopsy installer for for01 (GitHub releases, in the maintenance window).
+# GitHub redirects release downloads to the githubusercontent hosts. Keep on R1 too.
+# github.com rotates its addresses; for a download, also add them by hand (lost on reload):
+#   nft add element inet filter update_sites '{ <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip>, <github-ip> }'
+github.com
+objects.githubusercontent.com
+release-assets.githubusercontent.com

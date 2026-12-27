@@ -1,0 +1,22 @@
+#!/usr/sbin/nft -f
+# /etc/nftables-ips.nft
+# R1 - R-IPS (Rev 3 inline IPS).
+# A second forward chain at priority 10, after the filter chain (priority 0). A drop in the
+# filter chain is final, so only traffic already allowed by R-01 to R-12 reaches this chain;
+# it is handed to Suricata on NFQUEUE 0-1 (fanout spreads flows over both queues).
+# bypass = fail-open (Rev 3 decision): if Suricata is not running, packets pass instead of
+# being dropped. Wazuh must alert when Suricata stops.
+# Self-contained: no flush, no defines from /etc/nftables.conf. It adds a chain to the
+# existing table inet filter.
+# Included at the end of /etc/nftables.conf.
+# Remove the chain:  sudo nft delete chain inet filter ips
+# Syntax is for nftables 1.0.x (Ubuntu 24.04). Older nftables used
+# "queue num 0-1 fanout,bypass".
+
+table inet filter {
+  chain ips {
+    type filter hook forward priority 10; policy accept;
+    # R-IPS: every forwarded packet the filter accepted -> Suricata
+    queue flags bypass,fanout to 0-1
+  }
+}

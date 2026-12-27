@@ -1,0 +1,20 @@
+# case01 MariaDB (Rev 2 + Rev 3): TLS with the Police-CA certificate, every network connection
+# must use TLS (the app uses the local socket, which counts as secure), audit plugin on.
+[mysqld]
+bind-address              = 0.0.0.0
+skip-name-resolve         = ON
+local-infile              = 0
+ssl-cert                  = /etc/mysql/tls/case01.police.internal.crt
+ssl-key                   = /etc/mysql/tls/case01.police.internal.key
+ssl-ca                    = /etc/mysql/tls/ca.crt
+tls-version               = TLSv1.2,TLSv1.3
+require-secure-transport  = ON
+# MariaDB Audit Plugin: connections, privilege and schema changes, and every data change.
+plugin-load-add           = server_audit
+server-audit              = FORCE_PLUS_PERMANENT
+server-audit-logging      = ON
+server-audit-events       = CONNECT,QUERY_DCL,QUERY_DDL,QUERY_DML_NO_SELECT
+server-audit-output-type  = file
+server-audit-file-path    = /var/log/mysql/server_audit.log
+server-audit-file-rotate-size = 10000000
+server-audit-file-rotations   = 9
